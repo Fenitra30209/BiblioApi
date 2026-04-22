@@ -1,0 +1,492 @@
+{
+  "info": {
+    "name": "API Bibliothèque — [Votre Nom]",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Collection complète pour l'API REST Bibliothèque — Cours 2026"
+  },
+  "item": [
+    {
+      "name": "Authentification",
+      "item": [
+        {
+          "name": "Login (succès)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('token présent', () => pm.expect(res.data).to.have.property('token'));",
+                  "pm.test('token non vide', () => pm.expect(res.data.token).to.be.a('string').and.not.empty);",
+                  "if (res.success && res.data.token) {",
+                  "  pm.environment.set('token', res.data.token);",
+                  "  console.log('Token sauvegardé :', res.data.token.substring(0, 20) + '...');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"password123\"\n}"
+            },
+            "description": "Authentifie l'utilisateur et sauvegarde automatiquement le token JWT dans {{token}}."
+          }
+        },
+        {
+          "name": "Login (mauvais mot de passe)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('success === false', () => pm.expect(res.success).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"mauvais_mdp\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Authors",
+      "item": [
+        {
+          "name": "GET tous les auteurs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('data est un tableau', () => pm.expect(res.data).to.be.an('array'));",
+                  "pm.test('Temps < 500ms', () => pm.expect(pm.response.responseTime).to.be.below(500));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/authors",
+            "description": "Retourne la liste de tous les auteurs."
+          }
+        },
+        {
+          "name": "GET auteur par ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('data.books est un tableau', () => pm.expect(res.data.books).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/authors/{{author_id}}",
+            "description": "Retourne les détails d'un auteur avec la liste de ses livres."
+          }
+        },
+        {
+          "name": "POST créer un auteur (auth)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('id généré', () => pm.expect(res.data).to.have.property('_id'));",
+                  "if (res.data?._id) pm.environment.set('author_id', res.data._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/authors",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Kent\",\n  \"last_name\": \"Beck\",\n  \"nationality\": \"Américain\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST créer auteur (sans auth → 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('success === false', () => pm.expect(res.success).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/authors",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Kent\",\n  \"last_name\": \"Beck\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PUT modifier un auteur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/authors/{{author_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nationality\": \"Suisse\"\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE supprimer un auteur",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/authors/{{author_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Books",
+      "item": [
+        {
+          "name": "GET tous les livres",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Réponse JSON valide', () => pm.response.to.be.json);",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('data est un tableau', () => pm.expect(res.data).to.be.an('array'));",
+                  "pm.test('Chaque livre a id, title, available', () => {",
+                  "  res.data.forEach(b => {",
+                  "    pm.expect(b).to.have.property('id');",
+                  "    pm.expect(b).to.have.property('title');",
+                  "    pm.expect(b).to.have.property('available');",
+                  "  });",
+                  "});",
+                  "pm.test('Temps < 500ms', () => pm.expect(pm.response.responseTime).to.be.below(500));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/books",
+            "description": "Liste tous les livres. Filtre optionnel: ?available=true|false"
+          }
+        },
+        {
+          "name": "GET livres disponibles",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('Tous disponibles', () => res.data.forEach(b => pm.expect(b.available).to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/books?available=true",
+              "query": [{ "key": "available", "value": "true" }]
+            }
+          }
+        },
+        {
+          "name": "GET livre par ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('data.author existe', () => pm.expect(res.data).to.have.property('author'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/books/{{book_id}}"
+          }
+        },
+        {
+          "name": "GET livre par ID (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('success === false', () => pm.expect(res.success).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/books/000000000000000000000000",
+            "description": "Test avec un ID inexistant."
+          }
+        },
+        {
+          "name": "POST créer un livre (auth)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const sent = JSON.parse(pm.request.body.raw);",
+                  "pm.test('Status 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('id généré automatiquement', () => pm.expect(res.data.id).to.be.a('string'));",
+                  "pm.test('title correspond', () => pm.expect(res.data.title).to.eql(sent.title));",
+                  "pm.test('isbn correspond', () => pm.expect(res.data.isbn).to.eql(sent.isbn));",
+                  "if (res.data?.id) pm.environment.set('book_id', res.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Test Driven Development\",\n  \"isbn\": \"9780321146533\",\n  \"year\": 2002,\n  \"author_id\": \"{{author_id}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST créer livre (sans auth → 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 401', () => pm.response.to.have.status(401));",
+                  "pm.test('success === false', () => pm.expect(res.success).to.be.false);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{base_url}}/books",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Livre sans auth\",\n  \"isbn\": \"9780321146599\",\n  \"year\": 2020,\n  \"author_id\": \"{{author_id}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PUT modifier un livre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/books/{{book_id}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"year\": 2003\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE supprimer un livre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/books/{{book_id}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Borrows",
+      "item": [
+        {
+          "name": "GET emprunts en cours",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('data est un tableau', () => pm.expect(res.data).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/borrows"
+          }
+        },
+        {
+          "name": "POST enregistrer un emprunt",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "const sent = JSON.parse(pm.request.body.raw);",
+                  "pm.test('Status 201', () => pm.response.to.have.status(201));",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('book_id correct', () => pm.expect(res.data.book_id).to.eql(sent.book_id));",
+                  "pm.test('returned_at === null', () => pm.expect(res.data.returned_at).to.be.null);",
+                  "if (res.data?.id) pm.environment.set('borrow_id', res.data.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": "{{base_url}}/borrows",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_name\": \"Alice Dupont\",\n  \"book_id\": \"{{book_id}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH retourner un livre",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('success === true', () => pm.expect(res.success).to.be.true);",
+                  "pm.test('returned_at non null', () => pm.expect(res.data.returned_at).to.not.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base_url}}/borrows/{{borrow_id}}/return"
+          }
+        }
+      ]
+    }
+  ]
+}
